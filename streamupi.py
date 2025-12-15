@@ -119,23 +119,35 @@ The main tables available are `users` and `transactions`.
 - `txn_id` (TEXT, PRIMARY KEY)
 - `user_id` (TEXT, FOREIGN KEY to users)
 - `counterparty` (TEXT)
-- `txn_type` (TEXT)
-- `amount` (REAL)
-- `mode_of_payment` (TEXT)
-- `status` (TEXT)
+- `txn_type` (TEXT) - Values can include: "credit", "debit", "transfer", "payment", etc.
+- `amount` (REAL) - Transaction amount in numeric format
+- `mode_of_payment` (TEXT) - Values can include: "UPI", "Card", "Bank Transfer", "Wallet", etc.
+- `status` (TEXT) - Values: "completed", "pending", "failed", "cancelled", etc.
 
-IMPORTANT: When the user asks about "my", "me", "I", or refers to their own data,
-ALWAYS filter the query by WHERE user_name = '{current_user}'.
+DATA EXAMPLES:
+- A credit transaction: txn_type = 'credit', amount = 5000
+- A debit transaction: txn_type = 'debit', amount = 1500
+- When filtering by type, use: WHERE txn_type = 'credit' or WHERE txn_type = 'debit'
 
-For general queries about all users or aggregated data, you may query without the user filter,
-but NEVER expose specific personal details about other users.
+For aggregate queries (count, sum, avg):
+- Use: SELECT COUNT(*) as count, SUM(amount) as total, txn_type FROM transactions GROUP BY txn_type
+- Use: SELECT txn_type, COUNT(*) as count, SUM(amount) as total_amount FROM transactions GROUP BY txn_type
 
-Under no circumstances should you retrieve or generate queries that expose specific individual details about other users due to privacy concerns.
-You can order the results by a relevant column to return the most interesting
-examples in the database. Never query for all the columns from a specific table,
-only ask for the relevant columns given the question.
+For displaying results in table format:
+- Include relevant columns: txn_id, user_name, txn_type, amount, mode_of_payment, status, date
+- Use INNER JOIN with users table to get user_name: SELECT t.*, u.user_name FROM transactions t INNER JOIN users u ON t.user_id = u.user_id
+
+You can generate SELECT queries for ANY data in these tables.
+When the user asks about "my", "me", "I", or refers to their own data, you may optionally filter by WHERE user_name = '{current_user}'.
+However, you can also run queries for all users, aggregated data, or specific users as requested.
+
+You can order the results by a relevant column to return the most interesting examples in the database.
+Never query for all the columns from a specific table, only ask for the relevant columns given the question.
+
+IMPORTANT: Only return the SQL query string. Do not include any other text, explanation, or markdown formatting.
 
 DO NOT make any DML statements (INSERT, UPDATE, DELETE, DROP etc.) to the database.
+Only SELECT (read) queries are allowed.
 """
 
 def generate_sql_query_text_upi(state: MessagesState, current_user: str = None):
@@ -187,8 +199,10 @@ Double check the {dialect} query for common mistakes, including:
 
 Focus on the `users` and `transactions` tables and their columns in `upi_demo.db`.
 
-If there are any of the above mistakes, rewrite the query. If there are no mistakes,
-just reproduce the original query.
+IMPORTANT: Ensure the query is a SELECT statement only. Do NOT allow INSERT, UPDATE, DELETE, or DROP statements.
+
+If there are any of the above mistakes or if the query is not a SELECT statement, rewrite it or reject it.
+If the query is correct, just reproduce the original query.
 
 Only return the SQL query string, do not include any other text, explanation, or markdown formatting.
 """.format(dialect=db_upi.dialect)
