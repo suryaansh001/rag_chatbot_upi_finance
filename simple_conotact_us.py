@@ -3,7 +3,6 @@ import os
 import sqlite3
 from datetime import datetime
 import pandas as pd
-from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from langchain.messages import SystemMessage, HumanMessage
 from enum import Enum
@@ -66,12 +65,10 @@ def get_all_leads():
 # =========================
 # ENV + LLM SETUP
 # =========================
-load_dotenv()
-
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-
-if not GROQ_API_KEY:
-    st.error("GROQ_API_KEY not set. Please add it to your .env file.")
+try:
+    GROQ_API_KEY = st.secrets["GROQ_API_KEY"]
+except KeyError:
+    st.error("GROQ_API_KEY not found in secrets. Please set it in your Streamlit secrets.")
     st.stop()
 
 llm = ChatGroq(
